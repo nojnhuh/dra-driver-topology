@@ -10,14 +10,14 @@ import (
 )
 
 // HeirarchyPlugin is an interface for an object that can read a specific hierarchy, for example from a JSON file, YAML file, or a Kueue Topology CRD.
-type HeirarchyPlugin interface {
+type HeirarchyPlugin[T any] interface {
 	// ReadHeirarchy reads the hierarchy labels from its expected source data.
-	ReadHeirarchy(opts map[string]string) ([]Level, []labels.Selector, int, error)
+	ReadHeirarchy(opts T) ([]Level, []labels.Selector, int, error)
 }
 
 // BasicHeirarchy tracks labels for arbitrary named levels and constructs Kubernetes selectors for them.
-type BasicHeirarchy struct {
-	reader    HeirarchyPlugin
+type BasicHeirarchy[T any] struct {
+	reader    HeirarchyPlugin[T]
 	levels    []Level
 	selectors []labels.Selector
 	count     int
@@ -30,8 +30,8 @@ type Level struct {
 }
 
 // NewBasicHeirarchyReader creates a new BasicHeirarchyReader with the configured heirarchy plugin.
-func NewBasicHeirarchyReader(plugin HeirarchyPlugin) *BasicHeirarchy {
-	return &BasicHeirarchy{
+func NewBasicHeirarchyReader[T any](plugin HeirarchyPlugin[T]) *BasicHeirarchy[T] {
+	return &BasicHeirarchy[T]{
 		reader: plugin,
 	}
 }
@@ -39,9 +39,10 @@ func NewBasicHeirarchyReader(plugin HeirarchyPlugin) *BasicHeirarchy {
 // JSON Heirarchy Plugin can read a topo heirarchy from a well-formed JSON file.
 type JSONHeirarchyPlugin struct{}
 
-func (h *JSONHeirarchyPlugin) ReadHeirarchy(opts map[string]string) ([]Level, []labels.Selector, int, error) {
-	path, ok := opts["file"]
-	if !ok {
+var _ HeirarchyPlugin[string] = (*JSONHeirarchyPlugin)(nil)
+
+func (h *JSONHeirarchyPlugin) ReadHeirarchy(path string) ([]Level, []labels.Selector, int, error) {
+	if path == "" {
 		return nil, nil, 0, fmt.Errorf("No file provided")
 	}
 
