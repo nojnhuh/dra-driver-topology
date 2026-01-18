@@ -12,7 +12,7 @@ import (
 // HeirarchyPlugin is an interface for an object that can read a specific hierarchy, for example from a JSON file, YAML file, or a Kueue Topology CRD.
 type HeirarchyPlugin interface {
 	// ReadHeirarchy reads the hierarchy labels from its expected source data.
-	ReadHeirarchy(opts map[string]string) ([]Level, []labels.Selector, int, error)
+	ReadHeirarchy() ([]Level, []labels.Selector, int, error)
 }
 
 // BasicHeirarchy tracks labels for arbitrary named levels and constructs Kubernetes selectors for them.
@@ -37,15 +37,16 @@ func NewBasicHeirarchyReader(plugin HeirarchyPlugin) *BasicHeirarchy {
 }
 
 // JSON Heirarchy Plugin can read a topo heirarchy from a well-formed JSON file.
-type JSONHeirarchyPlugin struct{}
+type JSONHeirarchyPlugin struct {
+	path string
+}
 
-func (h *JSONHeirarchyPlugin) ReadHeirarchy(opts map[string]string) ([]Level, []labels.Selector, int, error) {
-	path, ok := opts["file"]
-	if !ok {
+func (h *JSONHeirarchyPlugin) ReadHeirarchy() ([]Level, []labels.Selector, int, error) {
+	if h.path == "" {
 		return nil, nil, 0, fmt.Errorf("No file provided")
 	}
 
-	file, err := os.Open(path)
+	file, err := os.Open(h.path)
 	if err != nil {
 		return nil, nil, 0, fmt.Errorf("failed to open JSON file: %w", err)
 	}

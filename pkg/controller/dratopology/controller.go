@@ -127,18 +127,18 @@ func (c *Controller) createTopologyDeviceClasses(ctx context.Context) {
 	c.logger.Info(fmt.Sprintf("creating topology device classes with options %v", c.options))
 
 	var plugin HeirarchyPlugin
-	var opts map[string]string
 
 	switch {
 	case c.options.JSONFilePath != "":
-		plugin = &JSONHeirarchyPlugin{}
-		opts = map[string]string{"file": c.options.JSONFilePath}
+		plugin = &JSONHeirarchyPlugin{
+			path: c.options.JSONFilePath,
+		}
 	default:
 		c.logger.Error(nil, "no topology source specified. You must provide a well-formed JSON to --jsonfilepath.")
 		return
 	}
 
-	levels, selectors, count, err := plugin.ReadHeirarchy(opts)
+	levels, selectors, count, err := plugin.ReadHeirarchy()
 	if err != nil {
 		c.logger.Error(err, "failed to read hierarchy")
 		return
